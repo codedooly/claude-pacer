@@ -55,9 +55,26 @@ struct UsageService {
     /// Keychain 의 claudeAiOauth dict (token / subscriptionType 공통 소스).
     /// `refresh()` 가 한 번 읽어 token·plan·authed·fetch 로 전달하면 `security` 서브프로세스 1회로 끝남.
     func oauthDict() -> [String: Any]? {
+        // 현재 사용자 계정 항목 우선 — 같은 서비스명에 account 가 다른 항목(예: "unknown", mcpOAuth 만 보유)이
+        // 섞여 있으면 서비스명만으로는 토큰 없는 쪽이 먼저 잡혀 로그인 게이트에 갇힘
+        if let dict = readOAuthDict(account: NSUserName()) { return dict }
+
+        // 폴백: 서비스명만으로 조회 (account 표기가 다른 구버전·특수 환경)
+        return readOAuthDict(account: nil)
+    }
+
+    /// @param account Keychain account 필터 (nil 이면 서비스명만으로 조회)
+    /// @returns 해당 항목의 claudeAiOauth dict (항목 없음·파싱 불가·키 없음 → nil)
+    private func readOAuthDict(account: String?) -> [String: Any]? {
+        // security 인자 구성 — account 가 있으면 -a 로 항목을 특정
+        var args = ["find-generic-password", "-s", Self.keychainService]
+        if let account { args += ["-a", account] }
+        args.append("-w")
+
+        // security 서브프로세스 실행 (실패·비0 종료 → nil)
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-        proc.arguments = ["find-generic-password", "-s", Self.keychainService, "-w"]
+        proc.arguments = args
         let out = Pipe()
         proc.standardOutput = out
         proc.standardError = Pipe()
@@ -65,6 +82,7 @@ struct UsageService {
         proc.waitUntilExit()
         guard proc.terminationStatus == 0 else { return nil }
 
+        // 비밀값(JSON) 에서 claudeAiOauth 추출
         let data = out.fileHandleForReading.readDataToEndOfFile()
         let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         return obj?["claudeAiOauth"] as? [String: Any]
