@@ -6,8 +6,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.4.0"
-    CURRENT_PROJECT_VERSION: "22"
+    MARKETING_VERSION: "1.4.1"
+    CURRENT_PROJECT_VERSION: "23"
 targets:
   Pacer:
     type: application
