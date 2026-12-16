@@ -219,6 +219,7 @@ Changes take effect when you press the large **Apply** button below the Local/Cl
 | **Language** | English / 한국어 toggle (also shown next to the wordmark in onboarding) |
 | **Ping method** | `Local` / `Cloud` segment — only one active at a time to prevent duplicate pings |
 | **Ping times** | Up to 5 per day — each ping must be at least **+5 hours after the previous one** |
+| **Menu bar shows** | Which % the menu bar displays — `5-hour` (default) / `Weekly` / `Both` (`45% · W12%`); takes effect immediately. On Ultra: `Fable` / `Weekly` / `Both` |
 | **Launch at login** | Registers/removes a LaunchAgent |
 | **Reset to defaults** | Restores all settings to factory values |
 
