@@ -68,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cancellable = model.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { self?.updateTitle() }
         }
-        // 설정 창의 메뉴바 표시 기준(menubarMetric) 변경을 즉시 반영 — usage 재조회 없이 문자열만 다시 그림
+        // 설정 창의 메뉴바 표시 기준(menubarSessionMetric·menubarMetric) 변경을 즉시 반영 — usage 재조회 없이 문자열만 다시 그림
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.updateTitle()
         }
@@ -103,15 +103,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateBadge()
     }
 
-    /// 메뉴바 % 문자열 — 세션 모드는 5h, 세션 없음 모드(Ultra)는 설정(menubarMetric) 기준.
-    /// fable(기본) = Fable 주간 % (Fable 미사용이면 주간 전체로 폴백) · weekly = 주간 전체 % · both = 둘 다 (F/W 접두어)
+    /// 메뉴바 % 문자열 — 세션 모드는 menubarSessionMetric, 세션 없음 모드(Ultra)는 menubarMetric 설정 기준.
+    /// 세션 모드: session(기본) = 5h % · weekly = 주간 전체 % · both = 둘 다 (주간에 W 접두어)
+    /// 세션 없음 모드: fable(기본) = Fable 주간 % (Fable 미사용이면 주간 전체로 폴백) · weekly = 주간 전체 % · both = 둘 다 (F/W 접두어)
     private func menubarText() -> String {
         guard let u = model.usage else { return "" }
-        // 세션 있는 플랜 — 기존 동작 그대로 5h %
-        if u.hasSession { return u.fiveHour.map { " \($0.pct)%" } ?? "" }
+        let weekly = u.sevenDay.map { "\($0.pct)%" }
+
+        // 세션 있는 플랜 — 고른 쪽 데이터가 없으면 있는 쪽으로 폴백
+        if u.hasSession {
+            let session = u.fiveHour.map { "\($0.pct)%" }
+            switch UserDefaults.standard.string(forKey: "menubarSessionMetric") ?? "session" {
+            case "weekly":
+                return (weekly ?? session).map { " \($0)" } ?? ""
+            case "both":
+                let parts = [session, weekly.map { "W\($0)" }].compactMap { $0 }
+                return parts.isEmpty ? "" : " " + parts.joined(separator: " · ")
+            default:
+                return session.map { " \($0)" } ?? ""
+            }
+        }
 
         let metric = UserDefaults.standard.string(forKey: "menubarMetric") ?? "fable"
-        let weekly = u.sevenDay.map { "\($0.pct)%" }
         // Fable 주간 한도 — 이름 매칭 우선, 없으면 첫 모델별 한도. resetsAt nil 이면 이번 주 미사용 → 표시할 숫자 없음
         let fableLimit = u.weeklyScoped.first { $0.name.localizedCaseInsensitiveContains("fable") } ?? u.weeklyScoped.first
         let fable = (fableLimit?.resetsAt != nil) ? fableLimit.map { "\($0.pct)%" } : nil

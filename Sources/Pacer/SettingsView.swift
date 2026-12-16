@@ -23,6 +23,7 @@ struct SettingsView: View {
     @AppStorage("cloudEnvId") private var cloudEnvId = ""   // no_env 시 사용자가 `/schedule` 에서 붙여넣는 환경ID
     @AppStorage("usageHasSession") private var usageHasSession = true   // UsageModel 이 usage 응답으로 기록. false = 세션 없음 모드(인증된 Ultra)
     @AppStorage("menubarMetric") private var menubarMetric = "fable"   // 세션 없음 모드 메뉴바 % 기준: fable(기본, 미사용 시 주간 전체 폴백) | weekly | both
+    @AppStorage("menubarSessionMetric") private var menubarSessionMetric = "session"   // 세션 있는 플랜 메뉴바 % 기준: session(기본, 5h) | weekly | both
     @State private var launchAtLogin = FileManager.default.fileExists(atPath: NSHomeDirectory() + "/Library/LaunchAgents/com.dooly.pacer.launch.plist")
 
     init() {
@@ -122,6 +123,20 @@ struct SettingsView: View {
                     Text(tr(lang,
                             "Fable = Fable weekly % (falls back to the overall weekly % when Fable is unused this week). Both = F·W side by side.",
                             "Fable = Fable 주간 % (이번 주 Fable 미사용이면 주간 전체 % 로 폴백). 둘 다 = F·W 나란히 표시."))
+                }
+            } else {
+                // 세션 있는 플랜 — 메뉴바 % 기준 (즉시 반영, 적용 버튼 불필요)
+                Section {
+                    Picker(tr(lang, "Menu bar shows", "메뉴바 표시"), selection: $menubarSessionMetric) {
+                        Text(tr(lang, "5-hour", "5시간")).tag("session")
+                        Text(tr(lang, "Weekly", "주간")).tag("weekly")
+                        Text(tr(lang, "Both", "둘 다")).tag("both")
+                    }
+                    .pickerStyle(.segmented)
+                } footer: {
+                    Text(tr(lang,
+                            "Both = 5-hour and weekly side by side (e.g. 45% · W12%).",
+                            "둘 다 = 5시간·주간 나란히 표시 (예: 45% · W12%)."))
                 }
             }
 
